@@ -1,0 +1,22 @@
+{
+  "name": "campus-market-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "校园闲置物品交易系统后端 API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js && node --check src/db.js && node --check src/middleware/auth.js && node --check src/routes/auth.js && node --check src/routes/users.js && node --check src/routes/items.js && node --check src/routes/orders.js && node --check src/routes/disputes.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.5"
+  }
+}
