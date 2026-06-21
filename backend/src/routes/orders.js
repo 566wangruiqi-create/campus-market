@@ -50,7 +50,7 @@ router.get("/", async (req, res, next) => {
       conditions.push("o.seller_id = ?", "o.status <> 'pending_payment'");
       params.push(req.user.id);
     } else if (scope === "doing") {
-      conditions.push("o.status NOT IN ('completed','cancelled')");
+      conditions.push("o.status IN ('waiting_place', 'placed', 'disputed')");
     } else if (scope === "completed") {
       conditions.push("o.status = 'completed'");
     }
@@ -195,8 +195,7 @@ router.patch("/:id/status", async (req, res, next) => {
     const isSeller = Number(order.sellerId) === Number(req.user.id);
     const allowed =
       (isSeller && order.status === "waiting_place" && nextStatus === "placed") ||
-      (isBuyer && order.status === "placed" && nextStatus === "picked") ||
-      (isSeller && order.status === "picked" && nextStatus === "completed");
+      (isBuyer && order.status === "placed" && nextStatus === "completed");
     if (!allowed) return res.status(400).json({ message: "订单状态流转不合法或当前角色无权操作。" });
 
     await db.transaction(async (connection) => {
@@ -210,7 +209,7 @@ router.patch("/:id/status", async (req, res, next) => {
         "UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
         [nextStatus, order.id]
       );
-      if (nextStatus === "completed") {
+      if (isBuyer && order.status === "placed" && nextStatus === "completed") {
         await connection.execute(
           "UPDATE items SET status = 'sold', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
           [locked[0].itemId]

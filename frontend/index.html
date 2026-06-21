@@ -50,7 +50,7 @@
           <button id="headerPublishBtn" class="btn btn-sm" type="button" onclick="openPublishPage()">
             <i class="fas fa-plus"></i> 发布
           </button>
-          <button id="headerOrdersBtn" class="icon-button" type="button" title="我的订单" onclick="openOrdersPage()">
+          <button id="headerOrdersBtn" class="icon-button" type="button" title="我的交易" onclick="openOrdersPage()">
             <i class="fas fa-clipboard-list"></i>
           </button>
           <button id="headerLoginBtn" class="link-button" type="button" onclick="logout()">
@@ -163,11 +163,12 @@
 
     <div id="page-orders" class="page">
       <div class="app-header">
-        <div class="logo"><i class="fas fa-clipboard-list"></i> 我的订单</div>
+        <div class="logo"><i class="fas fa-clipboard-list"></i> 我的交易</div>
         <button class="link-button" type="button" onclick="navigateTo('page-home')"><i class="fas fa-home"></i> 首页</button>
       </div>
       <div class="order-tabs">
-        <button class="order-tab active" data-tab="buying" type="button" onclick="switchOrderTab('buying')">我买到的</button>
+        <button class="order-tab active" data-tab="published" type="button" onclick="switchOrderTab('published')">我发布的</button>
+        <button class="order-tab" data-tab="buying" type="button" onclick="switchOrderTab('buying')">我买到的</button>
         <button class="order-tab" data-tab="selling" type="button" onclick="switchOrderTab('selling')">我卖出的</button>
         <button class="order-tab" data-tab="doing" type="button" onclick="switchOrderTab('doing')">进行中</button>
         <button class="order-tab" data-tab="completed" type="button" onclick="switchOrderTab('completed')">已完成</button>

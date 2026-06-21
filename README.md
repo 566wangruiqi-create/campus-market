@@ -29,7 +29,8 @@ campus-market-system
 │  ├─ src/routes/disputes.js
 │  ├─ src/middleware/auth.js
 │  ├─ sql/schema.sql
-│  └─ sql/seed.sql
+│  ├─ sql/seed.sql
+│  └─ sql/migrate_picked_to_completed.sql
 ├─ .gitignore
 └─ README.md
 ```
@@ -41,7 +42,7 @@ campus-market-system
 - 学生发布商品、查看自己的商品和撤销待审核商品
 - 管理员审核、下架、恢复商品
 - 创建订单和模拟支付
-- 卖家放置、买家取件、卖家确认完成的订单状态流转
+- 卖家放置、买家确认取件后直接完成的订单状态流转
 - 交易双方申请争议、管理员处理争议
 - 管理员查看、禁用和启用用户
 - 管理后台统计数据
@@ -59,6 +60,12 @@ SOURCE D:/campus-market-system/backend/sql/seed.sql;
 ```
 
 也可以直接复制两个 SQL 文件的内容到 MySQL Workbench 执行。
+
+如果数据库来自旧版本，并存在 `picked` 状态订单，再执行：
+
+```sql
+SOURCE D:/campus-market-system/backend/sql/migrate_picked_to_completed.sql;
+```
 
 ### 2. 配置并启动后端
 

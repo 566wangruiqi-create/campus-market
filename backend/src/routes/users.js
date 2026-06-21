@@ -11,7 +11,7 @@ router.get("/admin/stats", async (req, res, next) => {
       SELECT
         (SELECT COUNT(*) FROM users) AS users,
         (SELECT COUNT(*) FROM items WHERE status = 'pending') AS pendingItems,
-        (SELECT COUNT(*) FROM orders WHERE status IN ('waiting_place','placed','picked','disputed')) AS activeOrders,
+        (SELECT COUNT(*) FROM orders WHERE status IN ('waiting_place','placed','disputed')) AS activeOrders,
         (SELECT COUNT(*) FROM disputes WHERE status = 'pending') AS pendingDisputes
     `);
     res.json(rows[0]);

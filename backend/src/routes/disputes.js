@@ -27,7 +27,7 @@ router.post("/", requireRole("student"), async (req, res, next) => {
         error.status = 404;
         throw error;
       }
-      if (!["waiting_place", "placed", "picked"].includes(order.status)) {
+      if (!["waiting_place", "placed"].includes(order.status)) {
         const error = new Error("当前订单状态不能申请争议。");
         error.status = 400;
         throw error;
@@ -114,8 +114,12 @@ router.patch("/:id/resolve", requireRole("admin"), async (req, res, next) => {
         error.status = 409;
         throw error;
       }
-      const targetStatus = orderStatus === "cancelled" ? "cancelled" : dispute.previousOrderStatus;
-      if (!["waiting_place", "placed", "picked", "cancelled"].includes(targetStatus)) {
+      const targetStatus = orderStatus === "cancelled"
+        ? "cancelled"
+        : dispute.previousOrderStatus === "picked"
+          ? "completed"
+          : dispute.previousOrderStatus;
+      if (!["waiting_place", "placed", "completed", "cancelled"].includes(targetStatus)) {
         const error = new Error("处理后的订单状态不合法。");
         error.status = 400;
         throw error;
@@ -130,7 +134,12 @@ router.patch("/:id/resolve", requireRole("admin"), async (req, res, next) => {
         "UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
         [targetStatus, dispute.orderId]
       );
-      if (targetStatus === "cancelled") {
+      if (targetStatus === "completed") {
+        await connection.execute(
+          "UPDATE items SET status = 'sold', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+          [dispute.itemId]
+        );
+      } else if (targetStatus === "cancelled") {
         await connection.execute(
           "UPDATE items SET status = 'published', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'trading'",
           [dispute.itemId]

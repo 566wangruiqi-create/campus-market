@@ -4,9 +4,10 @@ const state = {
   selectedRole: "student",
   currentStatusFilter: "published",
   currentCategoryFilter: "全部",
-  currentOrderTab: "buying",
+  currentOrderTab: "published",
   currentItem: null,
   currentOrders: [],
+  currentPublishedItems: [],
   pendingOrder: null,
   detailReturnPage: "page-list",
   listTimer: null
@@ -27,10 +28,18 @@ const orderStatusText = {
   pending_payment: "待支付",
   waiting_place: "待放置",
   placed: "已放置 / 待取件",
-  picked: "已取到 / 待确认完成",
   completed: "订单完成",
   disputed: "争议处理中",
   cancelled: "订单已取消"
+};
+
+const publishedItemStatusHints = {
+  pending: "等待管理员审核",
+  published: "已上架，等待买家购买",
+  trading: "已有买家购买，请在“我卖出的”中处理订单",
+  sold: "交易已完成",
+  rejected: "审核未通过",
+  withdrawn: "商品已下架"
 };
 
 function $(id) {
@@ -104,7 +113,6 @@ function orderBadge(status) {
     pending_payment: "badge-warning",
     waiting_place: "badge-warning",
     placed: "badge-info",
-    picked: "badge-success",
     completed: "badge-success",
     disputed: "badge-danger",
     cancelled: "badge-muted"
@@ -249,6 +257,7 @@ function openOrdersPage() {
     showResult("error", "请先登录", "查看订单需要登录学生账号。");
     return;
   }
+  state.currentOrderTab = "published";
   navigateTo("page-orders");
 }
 
@@ -480,7 +489,8 @@ async function handlePublish(event) {
   try {
     await withButton(button, () => api.createItem(payload));
     event.target.reset();
-    showResult("success", "提交成功", "商品已提交管理员审核，通过后将在首页展示。");
+    state.currentOrderTab = "published";
+    showResult("success", "提交成功", "商品已提交管理员审核，可在“我的交易 - 我发布的”中随时查看审核状态。", "page-orders");
   } catch (error) {
     showToast(friendlyError(error), "error");
   }
@@ -490,7 +500,8 @@ async function withdrawItem(id) {
   try {
     await api.withdrawItem(id);
     showToast("商品已撤销。");
-    await goMyItems();
+    state.currentOrderTab = "published";
+    await navigateTo("page-orders");
   } catch (error) {
     showToast(friendlyError(error), "error");
   }
@@ -597,6 +608,7 @@ async function confirmPayment() {
   try {
     const data = await withButton(button, () => api.payOrder(state.pendingOrder.id));
     state.pendingOrder = null;
+    state.currentOrderTab = "buying";
     showResult(
       "success",
       "支付成功，订单已生成",
@@ -610,18 +622,28 @@ async function confirmPayment() {
 
 function switchOrderTab(tab) {
   state.currentOrderTab = tab;
-  document.querySelectorAll(".order-tab").forEach((button) => {
-    button.classList.toggle("active", button.dataset.tab === tab);
-  });
   renderOrders(tab);
 }
 
 async function renderOrders(tab) {
   if (!isStudent()) return showResult("error", "请先登录", "查看订单需要登录学生账号。");
+  state.currentOrderTab = tab || "published";
+  document.querySelectorAll(".order-tab").forEach((button) => {
+    button.classList.toggle("active", button.dataset.tab === state.currentOrderTab);
+  });
   const container = $("orderListContainer");
-  container.innerHTML = loadingHtml("加载订单");
+  container.innerHTML = loadingHtml(state.currentOrderTab === "published" ? "加载发布记录" : "加载订单");
   try {
-    const data = await api.listOrders(tab);
+    if (state.currentOrderTab === "published") {
+      const data = await api.listItems({ scope: "mine" });
+      state.currentPublishedItems = data.items || [];
+      container.innerHTML = state.currentPublishedItems.length
+        ? state.currentPublishedItems.map(publishedItemCard).join("")
+        : emptyHtml("你还没有发布过商品", "fa-box-open");
+      return;
+    }
+
+    const data = await api.listOrders(state.currentOrderTab);
     state.currentOrders = data.orders || [];
     container.innerHTML = state.currentOrders.length ? state.currentOrders.map(orderCard).join("") : emptyHtml("暂无相关订单");
   } catch (error) {
@@ -629,10 +651,38 @@ async function renderOrders(tab) {
   }
 }
 
+function publishedItemCard(item) {
+  const statusHint = publishedItemStatusHints[item.status] || "商品状态已更新";
+  return `
+    <article class="published-item-card status-${escapeHtml(item.status)}">
+      <div class="flex-between">
+        <span class="text-xs text-light">发布时间：${dateTime(item.createdAt)}</span>
+        ${itemBadge(item.status)}
+      </div>
+      <div class="published-item-main mt-8">
+        <div class="item-img"><i class="fas ${icon(item.category)}"></i></div>
+        <div class="order-info">
+          <div class="title">${escapeHtml(item.title)}</div>
+          <div class="price">${money(item.price)}</div>
+          <div class="meta">
+            <span>${escapeHtml(item.category)}</span>
+            <span>${escapeHtml(item.conditionLabel || "未填写")}</span>
+            <span><i class="fas fa-map-marker-alt"></i> ${escapeHtml(item.pickupLocation || "未填写")}</span>
+          </div>
+        </div>
+      </div>
+      <div class="published-item-hint"><i class="fas fa-circle-info"></i>${escapeHtml(statusHint)}</div>
+      <div class="order-footer">
+        ${item.status === "trading" ? '<button class="btn btn-sm btn-secondary" type="button" onclick="switchOrderTab(\'selling\')">处理卖出订单</button>' : ""}
+        <button class="btn btn-sm btn-outline" type="button" onclick="viewDetail(${Number(item.id)},'page-orders')">查看详情</button>
+      </div>
+    </article>`;
+}
+
 function orderFlowHtml(status) {
-  const levels = { waiting_place: 1, placed: 3, picked: 4, completed: 4 };
+  const levels = { waiting_place: 1, placed: 2, completed: 3 };
   const level = levels[status] || 0;
-  return `<div class="order-flow">${[["待放", 1], ["已放", 2], ["待取", 3], ["已取", 4]].map(([label, no]) =>
+  return `<div class="order-flow">${[["待放置", 1], ["待取件", 2], ["已完成", 3]].map(([label, no]) =>
     `<div class="flow-step ${level >= no ? "done" : ""}"><i>${no}</i>${label}</div>`).join("")}</div>`;
 }
 
@@ -642,8 +692,7 @@ function orderCard(order) {
   let actions = "";
   if (buyerView && order.status === "pending_payment") actions += `<button class="btn btn-sm btn-warning" type="button" onclick="payExistingOrder(${Number(order.id)})">继续支付</button>`;
   if (sellerView && order.status === "waiting_place") actions += `<button class="btn btn-sm btn-secondary" type="button" onclick="changeOrderStatus(${Number(order.id)},'placed')">我已放置物品</button>`;
-  if (buyerView && order.status === "placed") actions += `<button class="btn btn-sm" type="button" onclick="changeOrderStatus(${Number(order.id)},'picked')">我已取到物品</button>`;
-  if (sellerView && order.status === "picked") actions += `<button class="btn btn-sm" type="button" onclick="changeOrderStatus(${Number(order.id)},'completed')">确认订单完成</button>`;
+  if (buyerView && order.status === "placed") actions += `<button class="btn btn-sm" type="button" onclick="changeOrderStatus(${Number(order.id)},'completed')">我已取到物品</button>`;
   if (!["pending_payment", "completed", "disputed", "cancelled"].includes(order.status)) actions += `<button class="btn btn-sm btn-warning" type="button" onclick="openDispute(${Number(order.id)})">申请争议</button>`;
   actions += `<button class="btn btn-sm btn-outline" type="button" onclick="viewDetail(${Number(order.itemId)},'page-orders')">查看物品</button>`;
   const contact = sellerView
@@ -663,7 +712,13 @@ function orderCard(order) {
         </div>
         <div class="price">${money(order.amount)}</div>
       </div>
-      <div class="role-tip">${sellerView ? "卖家视角：请按实际进度更新放置和完成状态。" : "买家视角：卖家放置后，请在取到物品时确认。"}</div>
+      <div class="role-tip">${order.status === "completed"
+        ? sellerView
+          ? "交易已完成"
+          : "已确认取到，订单完成"
+        : sellerView
+          ? "卖家视角：放置物品后，请等待买家确认取件。"
+          : "买家视角：卖家放置后，请在取到物品时确认。"}</div>
       <div class="order-footer">${actions}</div>
     </div>`;
 }
@@ -801,7 +856,7 @@ function showResult(type, title, message, returnPage = "page-home") {
       <i class="fas ${iconName}" style="color:${color}"></i>
       <h2>${escapeHtml(title)}</h2>
       <p class="text-sm text-light mt-8 line-height">${message}</p>
-      <button class="btn mt-16" type="button" onclick="navigateTo('${returnPage}')">${returnPage === "page-login" ? "返回登录" : returnPage === "page-users" ? "返回用户管理" : returnPage === "page-orders" ? "查看订单" : "回到首页"}</button>
+      <button class="btn mt-16" type="button" onclick="navigateTo('${returnPage}')">${returnPage === "page-login" ? "返回登录" : returnPage === "page-users" ? "返回用户管理" : returnPage === "page-orders" ? "查看我的交易" : "回到首页"}</button>
     </div>`;
   document.querySelectorAll(".page").forEach((page) => page.classList.remove("active"));
   $("page-result").classList.add("active");

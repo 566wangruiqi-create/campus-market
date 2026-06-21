@@ -83,9 +83,19 @@ button { border: 0; }
 .cat i { color: var(--primary); font-size: 22px; }
 .cat span { display: block; margin-top: 3px; font-size: 12px; }
 
-.item-card, .order-card, .audit-item, .user-card, .dispute-card { margin-bottom: 12px; padding: 13px 14px; border-radius: var(--radius-sm); background: #fff; box-shadow: var(--shadow); }
+.item-card, .published-item-card, .order-card, .audit-item, .user-card, .dispute-card { margin-bottom: 12px; padding: 13px 14px; border-radius: var(--radius-sm); background: #fff; box-shadow: var(--shadow); }
 .item-card { display: flex; gap: 12px; cursor: pointer; }
 .item-card:hover { box-shadow: 0 7px 24px rgba(0, 0, 0, 0.11); }
+.published-item-card { border-left: 4px solid var(--primary); }
+.published-item-main { display: flex; align-items: flex-start; gap: 12px; }
+.published-item-main .order-info { padding-top: 1px; }
+.published-item-hint { margin-top: 10px; padding: 9px 10px; border-radius: 9px; background: #f7faf7; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.published-item-hint i { margin-right: 5px; color: var(--primary); }
+.published-item-card.status-pending { border-left-color: var(--accent); }
+.published-item-card.status-rejected { border-left-color: var(--danger); }
+.published-item-card.status-withdrawn { border-left-color: #78909c; }
+.published-item-card.status-trading { border-left-color: var(--secondary); }
+.published-item-card.status-sold { border-left-color: var(--primary-dark); }
 .item-img, .order-img { display: flex; width: 62px; height: 62px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--primary-light); color: var(--primary); font-size: 26px; }
 .title { font-weight: 750; }
 .desc { overflow: hidden; margin: 2px 0; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -108,13 +118,13 @@ button { border: 0; }
 .loading { padding: 32px 12px; color: var(--muted); text-align: center; }
 .loading i { margin-right: 6px; color: var(--primary); }
 
-.order-tabs { display: grid; overflow: hidden; grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; border-radius: var(--radius-sm); background: #fff; box-shadow: var(--shadow); }
+.order-tabs { display: grid; overflow: hidden; grid-template-columns: repeat(5, 1fr); margin-bottom: 12px; border-radius: var(--radius-sm); background: #fff; box-shadow: var(--shadow); }
 .order-tab { padding: 11px 2px; cursor: pointer; border-bottom: 3px solid transparent; background: #fff; color: var(--muted); font-size: 12px; font-weight: 750; text-align: center; }
 .order-tab.active { border-color: var(--primary); background: #f0faf0; color: var(--primary); }
 .order-body { display: flex; gap: 10px; }
 .order-info { min-width: 0; flex: 1; }
 .order-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-.order-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; padding: 9px; border-radius: 10px; background: #f7faf7; }
+.order-flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; padding: 9px; border-radius: 10px; background: #f7faf7; }
 .flow-step { color: #90a4ae; font-size: 11px; font-weight: 750; text-align: center; }
 .flow-step i { display: block; width: 22px; height: 22px; margin: 0 auto 4px; border-radius: 50%; background: #eceff1; color: #90a4ae; font-style: normal; line-height: 22px; }
 .flow-step.done { color: var(--primary-dark); }
@@ -138,5 +148,6 @@ button { border: 0; }
   .grid-4 { gap: 7px; }
   .cat { padding: 10px 3px; }
   .app-header { padding: 11px 12px; }
-  .order-tabs { grid-template-columns: repeat(2, 1fr); }
+  .order-tabs { grid-template-columns: repeat(5, 1fr); }
+  .order-tab { padding-inline: 1px; font-size: 11px; }
 }

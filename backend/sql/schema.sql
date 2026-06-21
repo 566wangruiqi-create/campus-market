@@ -62,6 +62,7 @@ CREATE TABLE orders (
   seller_contact VARCHAR(100) NOT NULL,
   pickup_location VARCHAR(180) NOT NULL,
   note VARCHAR(500) NULL,
+  -- picked 仅为兼容旧数据库保留，新业务不再写入该状态。
   status ENUM('pending_payment', 'waiting_place', 'placed', 'picked', 'completed', 'disputed', 'cancelled') NOT NULL DEFAULT 'pending_payment',
   paid_at TIMESTAMP NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -83,6 +84,7 @@ CREATE TABLE disputes (
   type VARCHAR(80) NOT NULL,
   description TEXT NOT NULL,
   status ENUM('pending', 'resolved') NOT NULL DEFAULT 'pending',
+  -- picked 仅用于兼容旧争议记录。
   previous_order_status ENUM('waiting_place', 'placed', 'picked') NOT NULL,
   result VARCHAR(1000) NULL,
   resolved_by BIGINT UNSIGNED NULL,
